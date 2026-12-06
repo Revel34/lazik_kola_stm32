@@ -23,34 +23,37 @@ odbiega od tabeli PCB, build się nie wykona.
 
 | Zworka H1 | BOOT0 (PB8) | Co startuje |
 |---|---|---|
-| 1-2 | +3.3 V | bootloader ST (USB DFU) |
+| 1-2 | +3.3 V (nóżka 61) | bootloader ST (USB DFU) |
 | 2-3 | przez R48 10k do GND | firmware z flash |
 
-1. Zworka na **1-2**, USB-C do PC, reset lub ponowne włączenie zasilania. `lsusb` pokazuje `0483:df11`.
+1. Zworka na **1-2** (3.3 V), USB-C do PC, wciśnij **NRST** (lub włącz zasilanie). `lsusb` pokazuje `0483:df11`.
 2. `./flash.sh`
-3. Zworka na **2-3**, reset. Dioda LED1 zaczyna mrugać 1 Hz.
+3. Zworka na **2-3** (GND), wciśnij **NRST**. Dioda LED1 zaczyna mrugać 1 Hz.
 
 Firmware **nigdy nie zapisuje option bytes**, więc zworka zawsze działa (pilnuje tego `check_pinout.py`).
 Uwaga: wcześniejszy firmware z `rover_ws/stm32_ref` zmieniał option bytes (nSWBOOT0 = 0), co wyłącza
 zworkę. Jeśli płytka nie wchodzi w DFU mimo zworki 1-2, potrzebny jest ST-Link na SWD (PA13/PA14)
 i przywrócenie `nSWBOOT0 = 1`.
 
-## Piny (tabela PCB 2026-12-03 + schemat MCU)
+## Piny (`~/gemini_plan/piny stm - Arkusz1.pdf` 2026-12-06 + schemat MCU)
 
-| Funkcja | Pin | Peryferium | Uwagi |
-|---|---|---|---|
-| Mostek 1 IN1 / IN2 | PC8 / PC9 | TIM8 CH3 / CH4 (AF4) | PWM 20 kHz |
-| Mostek 1 nSLEEP | PB9 | GPIO out | start LOW |
-| Mostek 2 IN1 / IN2 | PC6 / PC7 | TIM8 CH1 / CH2 (AF4) | |
-| Mostek 2 nSLEEP | PB1 | GPIO out | |
-| Mostek 3 IN1 / IN2 | PA0 / PA1 | TIM5 CH1 / CH2 (AF2) | |
-| Mostek 3 nSLEEP | PB0 | GPIO out | |
-| Mostek 4 IN1 / IN2 | PA8 / PA9 | TIM1 CH1 / CH2 (AF6) | |
-| Mostek 4 nSLEEP | PB2 | GPIO out | |
-| CAN RX / TX | PB5 / PB6 | **FDCAN2** (AF9) | na schemacie sieć nazywa się `STM32_CAN1_*`, ale na PB5/PB6 jest tylko FDCAN2 |
-| STATUS_LED1 / LED2 | PB11 / PB12 | GPIO out | diagnostyka, patrz niżej |
-| Kwarc | PF0 / PF1 | HSE 16 MHz | |
-| SWD | PA13 / PA14 | | gdyby był ST-Link |
+| Funkcja | Pin | Nóżka LQFP64 | Peryferium | Uwagi |
+|---|---|---|---|---|
+| Mostek 1 IN1 / IN2 | PC8 / PC9 | 40 / 41 | TIM8 CH3 / CH4 (AF4) | PWM 20 kHz |
+| Mostek 1 nSLEEP | PB9 | 62 | GPIO out | start LOW |
+| Mostek 2 IN1 / IN2 | PC6 / PC7 | 38 / 39 | TIM8 CH1 / CH2 (AF4) | |
+| Mostek 2 nSLEEP | PB1 | 25 | GPIO out | |
+| Mostek 3 IN1 / IN2 | PA0 / PA1 | 12 / 13 | TIM5 CH1 / CH2 (AF2) | |
+| Mostek 3 nSLEEP | PB0 | 24 | GPIO out | |
+| Mostek 4 IN1 / IN2 | PA8 / PA9 | 42 / 43 | TIM1 CH1 / CH2 (AF6) | |
+| Mostek 4 nSLEEP | PB2 | 26 | GPIO out | |
+| CAN RX / TX | PB5 / PB6 | 58 / 59 | **FDCAN2** (AF9) | na schemacie sieć nazywa się `STM32_CAN1_*`, ale na PB5/PB6 jest tylko FDCAN2 |
+| STATUS_LED1 / LED2 | PB11 / PB12 | 33 / 34 | GPIO out | ze schematu MCU (nie ma ich w arkuszu PDF); diagnostyka, patrz niżej |
+| Zworka BOOT0 | PB8-BOOT0 | 61 | — | 3.3 V = DFU, GND = start programu |
+| Reset | NRST | 7 | — | przycisk |
+| Kwarc | PF0 / PF1 | 5 / 6 | HSE 16 MHz | |
+| USB D- / D+ | PA11 / PA12 | 45 / 46 | — | nieużywane przez firmware |
+| SWD | PA13 / PA14 | 49 / 50 | | gdyby był ST-Link |
 
 Nieużywane, zostają w stanie po resecie: nFAULT/SNSOUT/SO wszystkich mostków (PA5, PA7, PA3, PA4,
 PC14, PC15, PC13, PC2, PC3, PA2, PC1, PC0), USB (PA11/PA12), PB8-BOOT0, PA15/PB7 (I2C), PC10 (`RESET`),

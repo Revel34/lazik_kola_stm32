@@ -19,7 +19,7 @@ void test_motor_map(void)
         for (int c = 1; c <= 4; ++c) { CHECK(used[t][c] <= 1); total += used[t][c]; }
     CHECK_EQ_INT(total, 8);
 
-    /* Zgodność z tabelą pinów (screenshot 2026-12-03) */
+    /* Zgodność z tabelą pinów (~/gemini_plan/piny stm - Arkusz1.pdf, 2026-12-06) */
     static const struct { const char *in1, *in2, *ns; pwm_timer_t t; int c1, c2; } exp[4] = {
         {"PC8", "PC9", "PB9", PWM_TIM8, 3, 4},
         {"PC6", "PC7", "PB1", PWM_TIM8, 1, 2},

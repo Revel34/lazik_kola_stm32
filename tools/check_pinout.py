@@ -2,7 +2,8 @@
 """
 check_pinout.py — strażnik pinów płytki kół (STM32G474RET3).
 
-Porównuje WYMAGANĄ tabelę pinów PCB (arkusz 2026-12-03 + schemat MCU) z:
+Porównuje WYMAGANĄ tabelę pinów PCB (~/gemini_plan/piny stm - Arkusz1.pdf, 2026-12-06,
++ schemat MCU dla LED PB11/PB12) z:
   1. lazik_kola_stm32.ioc               (konfiguracja CubeMX),
   2. wygenerowanym kodem Core/Src/*.c i Core/Inc/main.h (to, co naprawdę trafia do MCU),
   3. App/Src/motor_map.c                (tabela mostków używana przez firmware).
@@ -18,27 +19,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # ── Tabela wymagana (jedyne źródło prawdy dla tego skryptu) ──────────────────
-# pin: (timer, kanał, AF, mostek, IN)
+# pin: (timer, kanał, AF, mostek, IN)   — w komentarzu numer nóżki LQFP64 z arkusza
 PWM = {
-    "PC8": ("TIM8", 3, 4, 1, "IN1"),
-    "PC9": ("TIM8", 4, 4, 1, "IN2"),
-    "PC6": ("TIM8", 1, 4, 2, "IN1"),
-    "PC7": ("TIM8", 2, 4, 2, "IN2"),
-    "PA0": ("TIM5", 1, 2, 3, "IN1"),
-    "PA1": ("TIM5", 2, 2, 3, "IN2"),
-    "PA8": ("TIM1", 1, 6, 4, "IN1"),
-    "PA9": ("TIM1", 2, 6, 4, "IN2"),
+    "PC8": ("TIM8", 3, 4, 1, "IN1"),  # nóżka 40
+    "PC9": ("TIM8", 4, 4, 1, "IN2"),  # 41
+    "PC6": ("TIM8", 1, 4, 2, "IN1"),  # 38
+    "PC7": ("TIM8", 2, 4, 2, "IN2"),  # 39
+    "PA0": ("TIM5", 1, 2, 3, "IN1"),  # 12
+    "PA1": ("TIM5", 2, 2, 3, "IN2"),  # 13
+    "PA8": ("TIM1", 1, 6, 4, "IN1"),  # 42
+    "PA9": ("TIM1", 2, 6, 4, "IN2"),  # 43
 }
 # pin: etykieta GPIO (wyjście, stan początkowy LOW)
 GPIO_OUT = {
-    "PB9": "H1_nSLEEP",
-    "PB1": "H2_nSLEEP",
-    "PB0": "H3_nSLEEP",
-    "PB2": "H4_nSLEEP",
+    "PB9": "H1_nSLEEP",   # nóżka 62
+    "PB1": "H2_nSLEEP",   # 25
+    "PB0": "H3_nSLEEP",   # 24
+    "PB2": "H4_nSLEEP",   # 26
     "PB11": "STATUS_LED1",
     "PB12": "STATUS_LED2",
 }
-CAN = {"PB5": "FDCAN2_RX", "PB6": "FDCAN2_TX"}
+CAN = {"PB5": "FDCAN2_RX", "PB6": "FDCAN2_TX"}  # nóżki 58 / 59
 OTHER = {
     "PF0-OSC_IN": "RCC_OSC_IN",
     "PF1-OSC_OUT": "RCC_OSC_OUT",

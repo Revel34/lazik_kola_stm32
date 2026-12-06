@@ -4,8 +4,8 @@ Firmware płytki kół łazika: STM32G474RET3, 4x DRV8701P (PWM IN1/IN2 + nSLEEP
 przez MAB CANdle (+ MAB PDS 0x064 na tej samej szynie). Pełna dokumentacja: README.md.
 
 ## Źródła prawdy
-- Piny: arkusz PCB `~/gemini_plan/Screenshot from 2026-12-03 20-30-10.png` + schemat MCU (PB11/PB12 = LED,
-  PB8 = zworka BOOT0 H1, HSE 16 MHz). Zakodowane w `tools/check_pinout.py` i `App/Src/motor_map.c`.
+- Piny: arkusz `~/gemini_plan/piny stm - Arkusz1.pdf` (2026-12-06, z numerami nóżek LQFP64) + schemat MCU
+  (PB11/PB12 = LED, PB8 = zworka BOOT0 H1, NRST = przycisk, HSE 16 MHz). Zakodowane w `tools/check_pinout.py` i `App/Src/motor_map.c`.
 - Protokół: `~/gemini_plan/rover_ws/src/pds_control/include/pds_control/stm_protocol.hpp`
   (+ `test/test_stm_protocol.cpp` — wektory bajtowe skopiowane do `tests/test_can_proto.c`).
 - DRV8701: `~/gemini_plan/drv8701.pdf` (SLVSCX5B, Table 2 str. 14, tWAKE 1 ms).
