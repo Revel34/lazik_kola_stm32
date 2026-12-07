@@ -20,6 +20,11 @@ przez MAB CANdle (+ MAB PDS 0x064 na tej samej szynie). Pełna dokumentacja: REA
 - Domyślnie fast decay. Mapowanie mostek -> koło nieistotne na razie (mostek n = koło n).
 - Priorytet: niezawodna komunikacja i PWM dokładnie na pinach z tabeli.
 
+## Stan sprzętu (2026-12-07)
+- Kwarc HSE 16 MHz na PF0/PF1 NIE startuje (test na rejestrach: ani kwarc, ani bypass). Firmware startuje z HSI
+  (`.ioc`: PLL z HSI) i w `app_clock_try_hse()` próbuje HSE; bez kwarcu zostaje na HSI (LED1 podwójnie, bajt 28 bit 0x80).
+- Diody PB11/PB12 działają, aktywne stanem wysokim. Option bytes OK (nSWBOOT0 = 1, RDP 0).
+
 ## Zasady
 - Kod CubeMX (`Core/`): zmiany tylko w blokach USER CODE. Peryferia zmieniać w `.ioc` + regeneracja headless
   (README), potem `./build.sh` (uruchamia `check_pinout.py`).

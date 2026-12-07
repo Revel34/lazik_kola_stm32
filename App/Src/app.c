@@ -8,6 +8,7 @@
  *  - IWDG karmiony tylko, gdy pętla działa, TIM6 tyka i CAN nie utknął w bus-off.
  */
 #include "app.h"
+#include "app_clock.h"
 #include <string.h>
 #include "app_config.h"
 #include "can_proto.h"
@@ -31,6 +32,7 @@
 #define RESET_PIN    0x04U
 #define RESET_POWER  0x08U
 #define RESET_OTHER  0x10U
+#define CLOCK_ON_HSI 0x80U   /* nie przyczyna resetu: kwarc nie wystartował, zegar z wewnętrznego HSI */
 
 static const uint8_t s_bridge_of_wheel[4] = MOTOR_BRIDGE_OF_WHEEL_INIT;
 
@@ -70,7 +72,7 @@ static void send_state_reply(uint32_t now)
     st.diag[0] = 0U;                                    /* 25: nFAULT/SNSOUT (diag wyłączona) */
     st.diag[1] = (uint8_t)s_cmd.mode;                   /* 26: tryb ostatniej komendy */
     st.diag[2] = sat_u8(drv_can_busoff_count());        /* 27: licznik bus-off */
-    st.diag[3] = s_reset_cause;                         /* 28: przyczyna resetu */
+    st.diag[3] = (uint8_t)(s_reset_cause | (app_clock_is_hse() ? 0U : CLOCK_ON_HSI)); /* 28: reset + zegar */
     st.diag[4] = s_rx_cmd_count;                        /* 29: licznik komend (mod 256) */
     st.diag[5] = (uint8_t)s_sm.state;                   /* 30: 0 SLEEP, 1 WAKING, 2 ACTIVE */
     st.diag[6] = sat_u8(s_rx.dropped + drv_can_tx_dropped()); /* 31: zgubione ramki */
@@ -193,7 +195,7 @@ void app_loop_once(void)
     drv_motor_apply(hbridge_sm_nsleep(&s_sm), hbridge_sm_pwm_allowed(&s_sm), duty_bridge);
 
     /* 5. Diody */
-    drv_led_set(status_led1(now), status_led2(link_state(now), now));
+    drv_led_set(status_led1(now, app_clock_is_hse()), status_led2(link_state(now), now));
 
     /* 6. Watchdog sprzętowy */
     if ((uint32_t)(now - s_last_tick_ms) < TICK_ALIVE_MS && s_can_ok && drv_can_is_healthy()) {

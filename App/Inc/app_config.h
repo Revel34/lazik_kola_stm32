@@ -21,6 +21,12 @@
 /* Rezystor pomiarowy prądu na płytce DRV (na przyszły odczyt SO: V_SO = V_OFF + 20 * I * R). */
 #define R_SENSE_OHM                 0.005f
 
+/* ── Zegar ───────────────────────────────────────────────────────────────── */
+/* 1 = przy starcie spróbuj kwarcu HSE 16 MHz (PF0/PF1); gdy nie wystartuje w 100 ms, zostaje wewnętrzny HSI.
+ * Test 2026-12-07: na płytce kwarc nie startuje (ani jako kwarc, ani bypass) -> firmware pracuje na HSI.
+ * Na HSI LED1 mruga podwójnie, a bajt 28 ramki stanu ma ustawiony bit 0x80. */
+#define CLOCK_TRY_HSE               1
+
 /* ── CAN-FD (FDCAN2, PB5 = RX, PB6 = TX) ─────────────────────────────────── */
 /* 1000 = 1 Mbit/s nominal / 1 Mbit/s data, bez BRS (domyślne MAB PDS i rover_can.yaml).
  * 2000 = 1M / 2M z BRS i TDC (wtedy w rover_can.yaml can_datarate_kbps: 2000 i PDS na 2M). */

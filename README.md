@@ -28,7 +28,7 @@ odbiega od tabeli PCB, build się nie wykona.
 
 1. Zworka na **1-2** (3.3 V), USB-C do PC, wciśnij **NRST** (lub włącz zasilanie). `lsusb` pokazuje `0483:df11`.
 2. `./flash.sh`
-3. Zworka na **2-3** (GND), wciśnij **NRST**. Dioda LED1 zaczyna mrugać 1 Hz.
+3. Zworka na **2-3** (GND), wciśnij **NRST**. Dioda LED1 zaczyna mrugać (1 Hz albo podwójnie — patrz „Diody”).
 
 Firmware **nigdy nie zapisuje option bytes**, więc zworka zawsze działa (pilnuje tego `check_pinout.py`).
 Uwaga: wcześniejszy firmware z `rover_ws/stm32_ref` zmieniał option bytes (nSWBOOT0 = 0), co wyłącza
@@ -51,7 +51,7 @@ i przywrócenie `nSWBOOT0 = 1`.
 | STATUS_LED1 / LED2 | PB11 / PB12 | 33 / 34 | GPIO out | ze schematu MCU (nie ma ich w arkuszu PDF); diagnostyka, patrz niżej |
 | Zworka BOOT0 | PB8-BOOT0 | 61 | — | 3.3 V = DFU, GND = start programu |
 | Reset | NRST | 7 | — | przycisk |
-| Kwarc | PF0 / PF1 | 5 / 6 | HSE 16 MHz | |
+| Kwarc | PF0 / PF1 | 5 / 6 | HSE 16 MHz | **nie startuje na obecnej płytce** (test 2026-12-07), patrz „Zegar” |
 | USB D- / D+ | PA11 / PA12 | 45 / 46 | — | nieużywane przez firmware |
 | SWD | PA13 / PA14 | 49 / 50 | | gdyby był ST-Link |
 
@@ -59,7 +59,18 @@ Nieużywane, zostają w stanie po resecie: nFAULT/SNSOUT/SO wszystkich mostków 
 PC14, PC15, PC13, PC2, PC3, PA2, PC1, PC0), USB (PA11/PA12), PB8-BOOT0, PA15/PB7 (I2C), PC10 (`RESET`),
 PC4 (`VSENSE_BATT`), PA10.
 
-Zegary: HSE 16 MHz -> PLL (M/2, N×40) -> SYSCLK 160 MHz; FDCAN z PLLQ = 80 MHz; LSE wyłączone.
+### Zegar
+
+`SystemClock_Config()` startuje z wewnętrznego HSI 16 MHz -> PLL (M/2, N×40, R/2) -> SYSCLK 160 MHz,
+FDCAN z PLLQ = 80 MHz. Zaraz potem `app_clock_try_hse()` ([App/Src/app_clock.c](App/Src/app_clock.c))
+próbuje przełączyć PLL na kwarc HSE 16 MHz (te same dzielniki, te same częstotliwości). Jeśli kwarc nie
+wystartuje w 100 ms, firmware zostaje na HSI: LED1 mruga podwójnie, a bajt 28 ramki stanu ma bit 0x80.
+LSE wyłączone. Wyłączenie próby: `CLOCK_TRY_HSE 0` w `app_config.h`.
+
+Test 2026-12-07 (osobny program na rejestrach): na obecnej płytce kwarc nie startuje ani jako kwarc,
+ani w trybie bypass (generator) — do sprawdzenia sprzętowo: obecność/lutowanie kwarcu na PF0/PF1
+i kondensatory obciążające. HSI ma dokładność ok. ±1% w pełnym zakresie temperatur; CAN 1 Mbit/s
+w temperaturze pokojowej działa, ale z mniejszym zapasem niż na kwarcu.
 `HAL_PWREx_DisableUCPDDeadBattery()` jest wywoływane w `HAL_MspInit()` (inaczej pull-down 5.1k na PB6
 ściągałby CAN TX).
 
@@ -96,7 +107,7 @@ Ramka 32 B: koło i (0 = RF, 1 = RR, 2 = LF, 3 = LR) pod offsetem 6·i: int32 po
 | 25 | nFAULT/SNSOUT — 0 (diagnostyka wyłączona) |
 | 26 | tryb ostatniej komendy (0, 1, 2, 0xFF = nieprawidłowy) |
 | 27 | licznik bus-off |
-| 28 | przyczyna resetu: 0x01 IWDG, 0x02 programowy, 0x04 pin NRST, 0x08 zasilanie, 0x10 inny |
+| 28 | przyczyna resetu: 0x01 IWDG, 0x02 programowy, 0x04 pin NRST, 0x08 zasilanie, 0x10 inny; **0x80 = zegar z HSI (kwarc nie wystartował)** |
 | 29 | licznik odebranych komend (mod 256) |
 | 30 | stan mostków: 0 SLEEP, 1 WAKING, 2 ACTIVE |
 | 31 | zgubione ramki RX/TX |
@@ -119,8 +130,9 @@ Bez enkoderów `/stm/wheel_states` ma same zera, więc odometria z kół w ROS n
 
 | Dioda | Wzór | Znaczenie |
 |---|---|---|
-| LED1 (PB11) | 1 Hz (pół sekundy świeci) | pętla główna działa |
-| LED1 | nie mruga | firmware stoi / nie wystartował (zworka H1?) |
+| LED1 (PB11) | 1 Hz (pół sekundy świeci) | pętla główna działa, zegar z kwarcu |
+| LED1 | podwójne mrugnięcie co 1 s | pętla główna działa, ale kwarc nie wystartował — zegar z wewnętrznego HSI |
+| LED1 | nie mruga | firmware stoi / nie wystartował (zworka H1 na 3.3 V = tryb DFU?) |
 | LED2 (PB12) | krótki błysk co 1 s | brak komend 0x100 |
 | LED2 | świeci ciągle | komendy przychodzą |
 | LED2 | szybko 5 Hz | błąd: bus-off w ostatnich 2 s, CAN nie wystartował, PID lub zły tryb |
@@ -150,7 +162,7 @@ Wszystko w [App/Inc/app_config.h](App/Inc/app_config.h). Do ustawienia na sprzę
 ## Uruchomienie na sprzęcie (checklista)
 
 **A. Bez zasilania 24 V (tylko logika), multimetr/oscyloskop**
-1. Wgraj firmware, zworka 2-3, reset. LED1 mruga 1 Hz, LED2 krótko błyska co sekundę.
+1. Wgraj firmware, zworka 2-3, reset. LED1 mruga (1 Hz na kwarcu, podwójnie na HSI), LED2 krótko błyska co sekundę.
 2. Zmierz: PB9, PB1, PB0, PB2 (nSLEEP) = 0 V; wszystkie IN1/IN2 = 0 V; PB6 (CAN TX) = 3.3 V
    (stan recesywny).
 

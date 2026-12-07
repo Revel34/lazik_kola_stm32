@@ -41,13 +41,12 @@ GPIO_OUT = {
 }
 CAN = {"PB5": "FDCAN2_RX", "PB6": "FDCAN2_TX"}  # nóżki 58 / 59
 OTHER = {
-    "PF0-OSC_IN": "RCC_OSC_IN",
-    "PF1-OSC_OUT": "RCC_OSC_OUT",
     "PA13": "SYS_JTMS-SWDIO",
     "PA14": "SYS_JTCK-SWCLK",
 }
 # Piny, których firmware NIE może konfigurować (BOOT0, USB, linie DRV diag, sieci z innych arkuszy)
-FORBIDDEN = ["PB8-BOOT0", "PB8", "PA11", "PA12", "PA10", "PA15", "PB7", "PC10", "PC4",
+# PF0/PF1: kwarc — nie konfigurowane jako GPIO; HSE włącza w razie powodzenia App/Src/app_clock.c
+FORBIDDEN = ["PF0-OSC_IN", "PF1-OSC_OUT", "PB8-BOOT0", "PB8", "PA11", "PA12", "PA10", "PA15", "PB7", "PC10", "PC4",
              "PC3", "PA5", "PA7", "PA2", "PA3", "PA4", "PC1", "PC14-OSC32_IN", "PC15-OSC32_OUT",
              "PC0", "PC13", "PC2"]
 
@@ -120,7 +119,7 @@ for pin, sig in {**CAN, **OTHER}.items():
         err(f".ioc: {pin} ma sygnał {ioc.get(f'{pin}.Signal')}, oczekiwano {sig}")
 
 expect_rcc = {
-    "RCC.HSE_VALUE": "16000000", "RCC.PLLSourceVirtual": "RCC_PLLSOURCE_HSE",
+    "RCC.HSE_VALUE": "16000000", "RCC.PLLSourceVirtual": "RCC_PLLSOURCE_HSI",
     "RCC.PLLM": "RCC_PLLM_DIV2", "RCC.PLLN": "40", "RCC.PLLR": "RCC_PLLR_DIV2",
     "RCC.PLLQ": "RCC_PLLQ_DIV4", "RCC.SYSCLKFreq_VALUE": "160000000",
     "RCC.FDCANFreq_Value": "80000000", "RCC.FDCANCLockSelection": "RCC_FDCANCLKSOURCE_PLL",
@@ -173,12 +172,22 @@ for pin, label in GPIO_OUT.items():
         err(f"main.h: {label} nie wskazuje na {pin}")
 
 main_c = read("Core/Src/main.c")
-for frag in ("RCC_OscInitStruct.HSEState = RCC_HSE_ON;", "RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;",
+for frag in ("RCC_OscInitStruct.HSIState = RCC_HSI_ON;", "RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI;",
              "RCC_OscInitStruct.PLL.PLLM = RCC_PLLM_DIV2;", "RCC_OscInitStruct.PLL.PLLN = 40;",
              "RCC_OscInitStruct.PLL.PLLQ = RCC_PLLQ_DIV4;", "RCC_OscInitStruct.PLL.PLLR = RCC_PLLR_DIV2;",
-             "app_early_init();", "app_init();", "app_loop_once();"):
+             "app_early_init();", "app_clock_try_hse();", "app_init();", "app_loop_once();"):
     if frag not in main_c:
         err(f"main.c: brak '{frag}'")
+i_sys = main_c.find("  SystemClock_Config();")
+i_try = main_c.find("app_clock_try_hse();")
+i_can = main_c.find("  MX_FDCAN2_Init();")
+if not (0 <= i_sys < i_try < i_can):
+    err("main.c: app_clock_try_hse() musi być po SystemClock_Config() i przed MX_FDCAN2_Init()")
+clk_c = read("App/Src/app_clock.c")
+for frag in ("RCC_PLLSOURCE_HSE", "RCC_PLLSOURCE_HSI", "PLLM = RCC_PLLM_DIV2", "PLLN = 40",
+             "PLLQ = RCC_PLLQ_DIV4", "PLLR = RCC_PLLR_DIV2", "RCC_HSE_ON"):
+    if frag not in clk_c:
+        err(f"app_clock.c: brak '{frag}' (PLL z HSE/HSI musi dawać 160 MHz / FDCAN 80 MHz)")
 if "HAL_PWREx_DisableUCPDDeadBattery();" not in read("Core/Src/stm32g4xx_hal_msp.c"):
     err("stm32g4xx_hal_msp.c: brak HAL_PWREx_DisableUCPDDeadBattery() (PB6 = CAN TX!)")
 
@@ -213,4 +222,4 @@ if errors:
     for e in errors:
         print("  - " + e)
     sys.exit(1)
-print("check_pinout: OK (8 kanałów PWM, 4x nSLEEP, 2x LED, FDCAN2 PB5/PB6, HSE 16 MHz -> 160 MHz, FDCAN 80 MHz)")
+print("check_pinout: OK (8 kanałów PWM, 4x nSLEEP, 2x LED, FDCAN2 PB5/PB6, PLL 160 MHz z HSI (próba HSE 16 MHz), FDCAN 80 MHz)")

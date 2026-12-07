@@ -1,8 +1,12 @@
 #include "status_led.h"
 
-bool status_led1(uint32_t now_ms)
+bool status_led1(uint32_t now_ms, bool clock_hse)
 {
-    return (now_ms % 1000u) < 500u;
+    const uint32_t t = now_ms % 1000u;
+    if (clock_hse) {
+        return t < 500u;
+    }
+    return t < 100u || (t >= 200u && t < 300u);   /* podwójne mrugnięcie */
 }
 
 bool status_led2(link_state_t s, uint32_t now_ms)

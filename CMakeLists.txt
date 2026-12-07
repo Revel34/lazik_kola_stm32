@@ -46,6 +46,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     App/Src/app.c
+    App/Src/app_clock.c
     App/Src/can_proto.c
     App/Src/cmd_timeout.c
     App/Src/drive_ctrl.c
@@ -67,7 +68,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Ostrzeżenia traktowane jako błędy tylko w kodzie aplikacji (nie w HAL/CubeMX)
 set_source_files_properties(
-    App/Src/app.c App/Src/can_proto.c App/Src/cmd_timeout.c App/Src/drive_ctrl.c
+    App/Src/app.c App/Src/app_clock.c App/Src/can_proto.c App/Src/cmd_timeout.c App/Src/drive_ctrl.c
     App/Src/drv_can.c App/Src/drv_led.c App/Src/drv_motor.c App/Src/hbridge.c
     App/Src/kinematics.c App/Src/motor_map.c App/Src/ring_buf.c App/Src/status_led.c
     PROPERTIES COMPILE_OPTIONS "-Wextra;-Werror;-Wshadow;-Wdouble-promotion"
