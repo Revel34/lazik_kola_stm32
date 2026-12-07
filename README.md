@@ -51,7 +51,7 @@ i przywrócenie `nSWBOOT0 = 1`.
 | STATUS_LED1 / LED2 | PB11 / PB12 | 33 / 34 | GPIO out | ze schematu MCU (nie ma ich w arkuszu PDF); diagnostyka, patrz niżej |
 | Zworka BOOT0 | PB8-BOOT0 | 61 | — | 3.3 V = DFU, GND = start programu |
 | Reset | NRST | 7 | — | przycisk |
-| Kwarc | PF0 / PF1 | 5 / 6 | HSE 16 MHz | **nie startuje na obecnej płytce** (test 2026-12-07), patrz „Zegar” |
+| Zegar zewnętrzny | PF0 / PF1 | 5 / 6 | — | w arkuszu „kwarc 16 MHz”, ale na płytce omyłkowo jest **oscylator**; nie daje zegara — **firmware pracuje na wewnętrznym HSI**, patrz „Zegar” |
 | USB D- / D+ | PA11 / PA12 | 45 / 46 | — | nieużywane przez firmware |
 | SWD | PA13 / PA14 | 49 / 50 | | gdyby był ST-Link |
 
@@ -67,10 +67,12 @@ próbuje przełączyć PLL na kwarc HSE 16 MHz (te same dzielniki, te same częs
 wystartuje w 100 ms, firmware zostaje na HSI: LED1 mruga podwójnie, a bajt 28 ramki stanu ma bit 0x80.
 LSE wyłączone. Wyłączenie próby: `CLOCK_TRY_HSE 0` w `app_config.h`.
 
-Test 2026-12-07 (osobny program na rejestrach): na obecnej płytce kwarc nie startuje ani jako kwarc,
-ani w trybie bypass (generator) — do sprawdzenia sprzętowo: obecność/lutowanie kwarcu na PF0/PF1
-i kondensatory obciążające. HSI ma dokładność ok. ±1% w pełnym zakresie temperatur; CAN 1 Mbit/s
-w temperaturze pokojowej działa, ale z mniejszym zapasem niż na kwarcu.
+**Stan płytki (2026-12-07): docelowo pracuje na wewnętrznym HSI.** Na PF0/PF1 zamiast kwarcu omyłkowo
+zamówiono oscylator. Test (osobny program na rejestrach) nie wykrył żadnego zegara ani w trybie kwarcu, ani
+w trybie bypass, więc firmware zostaje na HSI — **LED1 mrugająca podwójnie i bit 0x80 w bajcie 28 to na tej
+płytce stan normalny, nie błąd.** Decyzja: tak zostaje (próba HSE w kodzie nie przeszkadza, wydłuża start
+o ok. 100 ms). HSI ma dokładność ok. ±1% w pełnym zakresie temperatur; CAN 1 Mbit/s z CANdle i PDS
+działa (sprawdzone na sprzęcie 2026-12-07).
 `HAL_PWREx_DisableUCPDDeadBattery()` jest wywoływane w `HAL_MspInit()` (inaczej pull-down 5.1k na PB6
 ściągałby CAN TX).
 
@@ -107,7 +109,7 @@ Ramka 32 B: koło i (0 = RF, 1 = RR, 2 = LF, 3 = LR) pod offsetem 6·i: int32 po
 | 25 | nFAULT/SNSOUT — 0 (diagnostyka wyłączona) |
 | 26 | tryb ostatniej komendy (0, 1, 2, 0xFF = nieprawidłowy) |
 | 27 | licznik bus-off |
-| 28 | przyczyna resetu: 0x01 IWDG, 0x02 programowy, 0x04 pin NRST, 0x08 zasilanie, 0x10 inny; **0x80 = zegar z HSI (kwarc nie wystartował)** |
+| 28 | przyczyna resetu: 0x01 IWDG, 0x02 programowy, 0x04 pin NRST, 0x08 zasilanie, 0x10 inny; **0x80 = zegar z HSI** (na obecnej płytce zawsze ustawiony — stan normalny) |
 | 29 | licznik odebranych komend (mod 256) |
 | 30 | stan mostków: 0 SLEEP, 1 WAKING, 2 ACTIVE |
 | 31 | zgubione ramki RX/TX |
@@ -131,7 +133,7 @@ Bez enkoderów `/stm/wheel_states` ma same zera, więc odometria z kół w ROS n
 | Dioda | Wzór | Znaczenie |
 |---|---|---|
 | LED1 (PB11) | 1 Hz (pół sekundy świeci) | pętla główna działa, zegar z kwarcu |
-| LED1 | podwójne mrugnięcie co 1 s | pętla główna działa, ale kwarc nie wystartował — zegar z wewnętrznego HSI |
+| LED1 | podwójne mrugnięcie co 1 s | pętla główna działa, zegar z wewnętrznego HSI — **normalny stan obecnej płytki** |
 | LED1 | nie mruga | firmware stoi / nie wystartował (zworka H1 na 3.3 V = tryb DFU?) |
 | LED2 (PB12) | krótki błysk co 1 s | brak komend 0x100 |
 | LED2 | świeci ciągle | komendy przychodzą |
@@ -162,7 +164,7 @@ Wszystko w [App/Inc/app_config.h](App/Inc/app_config.h). Do ustawienia na sprzę
 ## Uruchomienie na sprzęcie (checklista)
 
 **A. Bez zasilania 24 V (tylko logika), multimetr/oscyloskop**
-1. Wgraj firmware, zworka 2-3, reset. LED1 mruga (1 Hz na kwarcu, podwójnie na HSI), LED2 krótko błyska co sekundę.
+1. Wgraj firmware, zworka 2-3, reset. LED1 mruga podwójnie (zegar HSI — normalne na tej płytce), LED2 krótko błyska co sekundę.
 2. Zmierz: PB9, PB1, PB0, PB2 (nSLEEP) = 0 V; wszystkie IN1/IN2 = 0 V; PB6 (CAN TX) = 3.3 V
    (stan recesywny).
 

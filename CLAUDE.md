@@ -5,7 +5,7 @@ przez MAB CANdle (+ MAB PDS 0x064 na tej samej szynie). Pełna dokumentacja: REA
 
 ## Źródła prawdy
 - Piny: arkusz `~/gemini_plan/piny stm - Arkusz1.pdf` (2026-12-06, z numerami nóżek LQFP64) + schemat MCU
-  (PB11/PB12 = LED, PB8 = zworka BOOT0 H1, NRST = przycisk, HSE 16 MHz). Zakodowane w `tools/check_pinout.py` i `App/Src/motor_map.c`.
+  (PB11/PB12 = LED, PB8 = zworka BOOT0 H1, NRST = przycisk; PF0/PF1 = oscylator zamiast kwarcu, nie działa). Zakodowane w `tools/check_pinout.py` i `App/Src/motor_map.c`.
 - Protokół: `~/gemini_plan/rover_ws/src/pds_control/include/pds_control/stm_protocol.hpp`
   (+ `test/test_stm_protocol.cpp` — wektory bajtowe skopiowane do `tests/test_can_proto.c`).
 - DRV8701: `~/gemini_plan/drv8701.pdf` (SLVSCX5B, Table 2 str. 14, tWAKE 1 ms).
@@ -21,8 +21,10 @@ przez MAB CANdle (+ MAB PDS 0x064 na tej samej szynie). Pełna dokumentacja: REA
 - Priorytet: niezawodna komunikacja i PWM dokładnie na pinach z tabeli.
 
 ## Stan sprzętu (2026-12-07)
-- Kwarc HSE 16 MHz na PF0/PF1 NIE startuje (test na rejestrach: ani kwarc, ani bypass). Firmware startuje z HSI
-  (`.ioc`: PLL z HSI) i w `app_clock_try_hse()` próbuje HSE; bez kwarcu zostaje na HSI (LED1 podwójnie, bajt 28 bit 0x80).
+- Na PF0/PF1 omyłkowo zamówiono oscylator zamiast kwarcu 16 MHz; test na rejestrach: brak zegara (ani kwarc, ani bypass).
+  **Decyzja użytkownika: płytka docelowo pracuje na wewnętrznym HSI, kod zostaje jak jest.** Firmware startuje z HSI
+  (`.ioc`: PLL z HSI), `app_clock_try_hse()` próbuje HSE i zostaje na HSI (LED1 podwójnie, bajt 28 bit 0x80 = stan normalny).
+- Sprawdzone na sprzęcie 2026-12-07: CAN z CANdle działa (LED2 świeci ciągle), wszystko działa.
 - Diody PB11/PB12 działają, aktywne stanem wysokim. Option bytes OK (nSWBOOT0 = 1, RDP 0).
 
 ## Zasady
